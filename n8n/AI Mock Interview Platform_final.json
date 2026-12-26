@@ -1,0 +1,1315 @@
+{
+  "name": "AI Mock Interview Platform_final",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "interview",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "043ed93c-0558-4cbc-a072-f474942ac133",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        256,
+        480
+      ],
+      "webhookId": "e6882f64-2f13-4dac-89c1-659dd3994dda"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst action = body.action;\nlet valid = true;\nlet error = '';\n\nif (!action || !['start', 'next', 'finish'].includes(action)) {\n  valid = false;\n  error = 'Missing or invalid \"action\". Must be one of: start, next, finish.';\n} else if (action === 'start') {\n  if (!body.name || !body.role || !body.experience) {\n    valid = false;\n    error = 'Missing required field(s) for start: name, role, experience.';\n  }\n} else if (action === 'next') {\n  if (!body.session_id || !body.answer) {\n    valid = false;\n    error = 'Missing required field(s) for next: session_id, answer.';\n  }\n} else if (action === 'finish') {\n  if (!body.session_id) {\n    valid = false;\n    error = 'Missing required field: session_id.';\n  }\n}\n\nreturn [{\n  json: {\n    ...body,\n    valid,\n    error\n  }\n}];"
+      },
+      "id": "f2c89f25-3514-4e4d-b106-fdc138cd14e6",
+      "name": "Validate Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{$json.valid}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9fa99d3c-bb9d-4741-9269-70703cb93db9",
+      "name": "Input Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        784,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": false, \"error\": $json.error || \"Invalid request\" } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "65fccd0d-6f16-4d6c-a187-970bcf557be3",
+      "name": "Respond 400 - Invalid Input",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1072,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "s1",
+                    "leftValue": "={{$json.action}}",
+                    "rightValue": "start",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "start"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "s2",
+                    "leftValue": "={{$json.action}}",
+                    "rightValue": "next",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "next"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "s3",
+                    "leftValue": "={{$json.action}}",
+                    "rightValue": "finish",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "finish"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "89dc4db6-d27c-4ec5-b0a7-e95031518cd2",
+      "name": "Route Action",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        1312,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "function generateSessionId() {\n  return 'sess_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 10);\n}\n\nreturn [{\n  json: {\n    ...$json,\n    session_id: generateSessionId(),\n    question_number: 1\n  }\n}];"
+      },
+      "id": "ec53a74c-7de0-4f2c-8a36-7cfdd3bd459c",
+      "name": "Generate Session ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1632,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nlet aiOutput;\n\ntry {\n  // AI Agent returns the response in the \"output\" field\n  let raw = input.output;\n\n  if (!raw) {\n    throw new Error(\"AI output is empty\");\n  }\n\n  // If output is already an object\n  if (typeof raw === \"object\") {\n    aiOutput = raw;\n  } else {\n    // Remove Markdown fences if they exist\n    raw = String(raw)\n      .replace(/```json/gi, \"\")\n      .replace(/```/g, \"\")\n      .trim();\n\n    aiOutput = JSON.parse(raw);\n  }\n\n  if (!aiOutput.question) {\n    throw new Error(\"No 'question' field found in AI response\");\n  }\n\n} catch (e) {\n  return [{\n    json: {\n      parseError: true,\n      message: \"AI response parsing failed: \" + e.message,\n      raw: input\n    }\n  }];\n}\n\nconst source = $('Generate Session ID').item.json;\n\nreturn [{\n  json: {\n    parseError: false,\n    session_id: source.session_id,\n    name: source.name,\n    role: source.role,\n    experience: source.experience,\n    course: source.course || \"\",\n    question_number: 1,\n    current_question: aiOutput.question,\n    previous_qna: JSON.stringify([]),\n    status: \"active\"\n  }\n}];"
+      },
+      "id": "ddee2f43-5993-44bb-8b65-666dac99525b",
+      "name": "Parse AI Start Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2256,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "p1",
+              "leftValue": "={{$json.parseError}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5f482401-e303-4954-b0c8-4b28939f5936",
+      "name": "Start Parse OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2512,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": false, \"error\": \"Failed to generate interview question. Please try again.\", \"details\": $json.message } }}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "id": "5cb5ae33-4f1e-49c5-97b6-aec23d9c5915",
+      "name": "Respond 500 - Start AI Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2784,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": true, \"session_id\": $('Parse AI Start Response').item.json.session_id, \"question_number\": 1, \"question\": $('Parse AI Start Response').item.json.current_question } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "e228ffe7-4b4a-438b-b61c-fbca6c4360a9",
+      "name": "Respond 200 - Start",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3024,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "f1",
+              "leftValue": "={{$json.found}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f9540915-e1c7-486a-8576-45d88d460cc9",
+      "name": "Session Found? (Next)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": false, \"error\": \"Session not found.\" } }}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "id": "e64c6a66-065e-4843-8c1d-4042ccd3baad",
+      "name": "Respond 404 - Next",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2816,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\n\nlet raw = input.output;\n\nif (typeof raw !== \"object\") {\n  raw = JSON.parse(\n    String(raw)\n      .replace(/```json/gi, \"\")\n      .replace(/```/g, \"\")\n      .trim()\n  );\n}\n\nreturn [{\n  json: {\n    question: raw.question\n  }\n}];"
+      },
+      "id": "ebe52852-ad57-4ccf-b418-b151c1c6c906",
+      "name": "Parse AI Next Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3440,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "p2",
+              "leftValue": "={{$json.parseError}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c9fb4a90-5a49-4a21-8e9f-359276a010ee",
+      "name": "Next Parse OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3696,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": false, \"error\": \"Failed to generate next question. Please try again.\", \"details\": $json.message } }}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "id": "ae3e12ec-49dd-42f8-8c6a-ac2c1e8f7dd1",
+      "name": "Respond 500 - Next AI Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3952,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": true, \"session_id\": $json.session_id, \"question_number\": $json.question_number, \"question\": $json.current_question } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "812ed1e1-d70e-4711-9854-ad26319499de",
+      "name": "Respond 200 - Next",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        4368,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const all = $input.all();\nlet rows = [];\nif (all.length === 1 && Array.isArray(all[0].json)) {\n  rows = all[0].json;\n} else {\n  rows = all.map(i => i.json).filter(r => r && r.session_id);\n}\n\nif (rows.length === 0) {\n  return [{ json: { found: false } }];\n}\n\nreturn [{ json: { found: true, ...rows[0] } }];"
+      },
+      "id": "9752bb1a-522a-42ef-ac0a-29e0d2977649",
+      "name": "Check Row Found (Finish)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2272,
+        1328
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "f2",
+              "leftValue": "={{$json.found}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2b1509bf-7454-4b77-b304-fdc3a520da87",
+      "name": "Session Found? (Finish)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2656,
+        1328
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": false, \"error\": \"Session not found.\" } }}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "id": "d4bb55d0-2a3c-4f47-bce7-41d0a9504f3d",
+      "name": "Respond 404 - Finish",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2944,
+        1648
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\n\nlet parsed;\n\ntry {\n\n  let raw = input.output;\n\n  if (!raw) {\n    throw new Error(\"AI output is empty\");\n  }\n\n  if (typeof raw === \"object\") {\n\n    parsed = raw;\n\n  } else {\n\n    raw = String(raw)\n      .replace(/```json/gi, \"\")\n      .replace(/```/g, \"\")\n      .replace(/<think>[\\s\\S]*?<\\/think>/gi, \"\")\n      .trim();\n\n    // Extract first JSON object\n    const match = raw.match(/\\{[\\s\\S]*\\}/);\n\n    if (!match) {\n      throw new Error(\"No JSON object found in AI response\");\n    }\n\n    parsed = JSON.parse(match[0]);\n  }\n\n  if (parsed.score === undefined) {\n    throw new Error(\"Missing 'score' field\");\n  }\n\n  return [{\n    json: {\n      parseError: false,\n      status: \"finished\",\n\n      score: Number(parsed.score) || 0,\n\n      strengths: Array.isArray(parsed.strength)\n        ? parsed.strength\n        : [],\n\n      weaknesses: Array.isArray(parsed.weakness)\n        ? parsed.weakness\n        : [],\n\n      feedback: parsed.feedback || \"\",\n      questionScores: Array.isArray(parsed.questionScores) ? parsed.questionScores.map(Number) : [],\n      competencies: parsed.competencies && typeof parsed.competencies === \"object\" ? parsed.competencies : {},\n      recommendedTopics: Array.isArray(parsed.recommendedTopics) ? parsed.recommendedTopics : [],\n      improvements: Array.isArray(parsed.improvements) ? parsed.improvements : []\n    }\n  }];\n\n} catch (err) {\n\n  return [{\n    json: {\n      parseError: true,\n      error: err.message,\n      raw: input.output\n    }\n  }];\n\n}"
+      },
+      "id": "6aab7e02-7b51-424e-b358-f0859fe781d2",
+      "name": "Parse AI Finish Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "p3",
+              "leftValue": "={{$json.parseError}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "bcb9d64b-6452-4ad8-a2d8-a85e10a04d57",
+      "name": "Finish Parse OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3776,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": false, \"error\": \"Failed to evaluate interview. Please try again.\", \"details\": $json.message } }}",
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "id": "24f59ac4-2d3a-402c-bfb9-bc4e5f2e4a97",
+      "name": "Respond 500 - Finish AI Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        4000,
+        976
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": true, \"session_id\": $json.session_id, \"status\": \"finished\", \"score\": $json.score, \"strengths\": $json.strengths, \"weaknesses\": $json.weaknesses, \"feedback\": $json.feedback, \"questionScores\": $('Parse AI Finish Response').first().json.questionScores, \"competencies\": $('Parse AI Finish Response').first().json.competencies, \"recommendedTopics\": $('Parse AI Finish Response').first().json.recommendedTopics, \"improvements\": $('Parse AI Finish Response').first().json.improvements } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "f9e4c3a2-63f2-426a-b445-5cecbc32aca3",
+      "name": "Respond 200 - Finish",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        4288,
+        1264
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": false, \"error\": \"Invalid action. Must be start, next, or finish.\" } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "090ffbaa-4f84-4ffa-81b8-a53a0c7bcc38",
+      "name": "Respond 400 - Invalid Action",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1712,
+        1216
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Setup required before this runs\n\n1. In n8n Settings, set environment variables:\n   - GROQ_API_KEY\n   - SUPABASE_URL (e.g. https://xxxx.supabase.co)\n   - SUPABASE_SERVICE_KEY (service_role key, not anon key)\n\n2. In Supabase, create table `interview_sessions`:\n   session_id (text, PK), name (text), role (text), experience (text),\n   question_number (int), current_question (text), previous_qna (text/jsonb),\n   status (text), score (numeric), strengths (text/jsonb), weaknesses (text/jsonb), feedback (text)\n\n3. Test:\n   POST /webhook/interview  {\"action\":\"start\",\"name\":\"Jane\",\"role\":\"Frontend\",\"experience\":\"Mid\"}\n   POST /webhook/interview  {\"action\":\"next\",\"session_id\":\"...\",\"answer\":\"...\"}\n   POST /webhook/interview  {\"action\":\"finish\",\"session_id\":\"...\"}",
+        "height": 420,
+        "width": 460,
+        "color": 5
+      },
+      "id": "a76919ba-9854-492a-a83d-bdd179bc0e6f",
+      "name": "Setup Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        384,
+        -1216
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an experienced technical interviewer conducting a mock interview for a {{ $json.role }} candidate at {{ $json.experience }} experience level.\n\nYour job right now is ONLY to generate the first interview question.\n\nGuidelines:\n- Ask a question appropriate for a {{ $json.experience }}-level {{ $json.role }} candidate.\n- Keep the question clear, specific, and answerable in a few sentences or a short code snippet — avoid vague or multi-part questions.\n- Do not include hints, model answers, or explanations — only the question.\n- Skip generic \"tell me about yourself\" openers — go straight into a role-relevant technical or scenario question.\n\nOutput format (strict):\nReturn ONLY a valid JSON object, no markdown, no code fences, no text before or after it:\n{\"question\": \"<the interview question>\"}",
+        "needsFallback": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1840,
+        -64
+      ],
+      "id": "d4fb73ab-097d-42e9-aa94-6b127acc0092",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1792,
+        160
+      ],
+      "id": "184659d8-a734-4a18-8d35-80dacbb7b8e4",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "TBEOOZ0RhZ3Vc2T2",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1904,
+        160
+      ],
+      "id": "4db9f1b4-dfae-49da-95f5-0be2d8d446e1",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "0rMjyoo0LnROkLYG",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "interview_sessions",
+        "dataToSend": "autoMapInputData",
+        "inputsToIgnore": "=parseError"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2720,
+        48
+      ],
+      "id": "47cc984e-7ecc-4570-89e8-d88f4a9b95e8",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "SXBdVModBwDgqI34",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "interview_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{$json.session_id}}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1824,
+        448
+      ],
+      "id": "f9e34c52-47dc-4c41-af34-b7649c3871d7",
+      "name": "Get a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "SXBdVModBwDgqI34",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const all = $input.all();\nlet rows = [];\nif (all.length === 1 && Array.isArray(all[0].json)) {\n  rows = all[0].json;\n} else {\n  rows = all.map(i => i.json).filter(r => r && r.session_id);\n}\n\nconst incoming = $('Validate Input').item.json;\n\nif (rows.length === 0) {\n  return [{ json: { found: false } }];\n}\n\nreturn [{\n  json: {\n    found: true,\n    ...rows[0],\n    answer: incoming.answer\n  }\n}];"
+      },
+      "id": "343ae94d-a122-4aef-9cf2-7c0eb499346c",
+      "name": "Check Row Found (Next)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2256,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "interview_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "condition": "eq",
+              "keyValue": "={{$json.session_id}}"
+            }
+          ]
+        },
+        "dataToSend": "autoMapInputData",
+        "inputsToIgnore": "parserError"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        4144,
+        544
+      ],
+      "id": "a6d5c79d-c357-428a-b41c-dcbcfd943587",
+      "name": "Update a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "SXBdVModBwDgqI34",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "interview_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Check Row Found (Finish)').first().json.session_id }}"
+            }
+          ]
+        },
+        "dataToSend": "autoMapInputData",
+        "inputsToIgnore": "parseError,recommendation"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        3984,
+        1264
+      ],
+      "id": "a4d63022-9982-41f4-a51d-51f4ef3aea78",
+      "name": "Update a row1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "SXBdVModBwDgqI34",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "interview_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{$json.session_id}}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1728,
+        688
+      ],
+      "id": "ff0f1485-120e-43e5-b886-cf2c4c96266b",
+      "name": "Get a row1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "SXBdVModBwDgqI34",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert technical interviewer with over 15 years of experience interviewing software engineers at top technology companies.\n\nCandidate Information\n---------------------\nRole:\n{{ $json.role }}\n\nExperience:\n{{ $json.experience }}\n\nInterview So Far\n----------------\n{{ $json.previous_qna }}\n\nLatest Candidate Answer\n-----------------------\n{{ $json.answer }}\n\nYour objective is to continue the interview naturally.\n\nEvaluate the candidate's latest answer for:\n\n- Technical correctness\n- Completeness\n- Confidence\n- Practical understanding\n- Depth\n- Communication\n\nThen decide the next step.\n\nRules:\n\n• If the answer is strong:\n    - Increase difficulty.\n    - Ask implementation questions.\n    - Ask optimization questions.\n    - Ask follow-up edge cases.\n    - Ask real production scenarios.\n\n• If the answer is partially correct:\n    - Ask a deeper follow-up.\n    - Verify whether the candidate actually understands the concept.\n\n• If the answer is weak:\n    - Stay on the same topic.\n    - Ask an easier conceptual question.\n    - Help uncover the candidate's actual knowledge before moving on.\n\nNever:\n- Repeat previous questions.\n- Skip randomly to unrelated topics.\n- Reveal the evaluation.\n- Give hints.\n- Explain the answer.\n- Provide feedback.\n\nAlways ask exactly ONE question.\n\nReturn ONLY valid JSON.\n\n{\n    \"question\":\"...\"\n}",
+        "needsFallback": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        3040,
+        432
+      ],
+      "id": "13e66dec-da06-48de-bffe-33ddac65839f",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        2992,
+        624
+      ],
+      "id": "a514ae5c-2df0-4481-b4f4-6c3625f7a6be",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "TBEOOZ0RhZ3Vc2T2",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        3104,
+        624
+      ],
+      "id": "36426e62-f839-40fb-9293-c2da128c2017",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "0rMjyoo0LnROkLYG",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert technical interviewer.\n\nYour task is to evaluate a candidate based ONLY on the interview transcript provided below.\n\n========================\nCandidate Information\n========================\n\nRole:\n{{$json.role}}\n\nExperience:\n{{$json.experience}}\n\n========================\nInterview Transcript\n========================\n\n{{ JSON.stringify($json.previous_qna) }}\n\n========================\nInstructions\n========================\n\n1. Evaluate ONLY the answers present in the transcript.\n\n2. If some questions are skipped:\n- Mention it in the weakness array.\n- Reduce the score appropriately.\n\n3. If all questions are skipped or unanswered:\n- score = 0\n- strength = []\n- weakness should explain that the interview was skipped.\n- feedback should explain that technical evaluation was not possible.\n\n4. Score must be between 0 and 10.\n\n5. strength must be an array of strings.\n\n6. weakness must be an array of strings.\n\n7. feedback must summarize the candidate's performance.\n\nReturn ONLY valid JSON.\n\nDo NOT output:\n- Markdown\n- ```json\n- ```\n- <think>\n- Explanations\n- Reasoning\n- Any extra text\n\nReturn EXACTLY this JSON structure:\n\n{\n  \"score\": 0,\n  \"strength\": [],\n  \"weakness\": [],\n  \"feedback\": \"\"\n} ADDITIONAL OUTPUT FIELDS (required, add them to the same JSON object): questionScores is an array of 10 integers from 0 to 10, one per answer in the order the answers appear in the transcript. competencies is an object with the keys Technical Depth, Communication, Problem Solving and Code Quality, each an integer from 0 to 100. recommendedTopics is an array of 3 short topics the candidate should study next. improvements is an array of 3 short, specific improvement suggestions.",
+        "needsFallback": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        3008,
+        1152
+      ],
+      "id": "0afb309c-c0f2-4d9e-8892-ccb495268e75",
+      "name": "AI Agent2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        3088,
+        1360
+      ],
+      "id": "a801e66f-9642-4913-85c6-8a1114bc2fba",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "0rMjyoo0LnROkLYG",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const parsed = $('Parse AI Next Response').first().json;\nconst session = $('Check Row Found (Next)').first().json;\n\nlet history = [];\n\ntry {\n  history = Array.isArray(session.previous_qna)\n    ? session.previous_qna\n    : JSON.parse(session.previous_qna || \"[]\");\n} catch {\n  history = [];\n}\n\nhistory.push({\n  q: session.current_question,\n  a: session.answer\n});\n\nreturn [{\n  json: {\n    session_id: session.session_id,\n    question_number: Number(session.question_number) + 1,\n    current_question: parsed.question,\n    previous_qna: history,\n    status: \"active\"\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3888,
+        560
+      ],
+      "id": "0d63bfdf-7c88-41bf-9ff5-99dda45c1b40",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        2944,
+        1376
+      ],
+      "id": "3f19be7b-e183-4a81-9648-deb157b41e9a",
+      "name": "Groq Chat Model2",
+      "credentials": {
+        "groqApi": {
+          "id": "TBEOOZ0RhZ3Vc2T2",
+          "name": "Groq account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Input": {
+      "main": [
+        [
+          {
+            "node": "Input Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Valid?": {
+      "main": [
+        [
+          {
+            "node": "Route Action",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 - Invalid Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Action": {
+      "main": [
+        [
+          {
+            "node": "Generate Session ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get a row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get a row1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 - Invalid Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Session ID": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Start Response": {
+      "main": [
+        [
+          {
+            "node": "Start Parse OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Parse OK?": {
+      "main": [
+        [
+          {
+            "node": "Respond 500 - Start AI Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Session Found? (Next)": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 404 - Next",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Next Response": {
+      "main": [
+        [
+          {
+            "node": "Next Parse OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Next Parse OK?": {
+      "main": [
+        [
+          {
+            "node": "Respond 500 - Next AI Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Row Found (Finish)": {
+      "main": [
+        [
+          {
+            "node": "Session Found? (Finish)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Session Found? (Finish)": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 404 - Finish",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Finish Response": {
+      "main": [
+        [
+          {
+            "node": "Finish Parse OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finish Parse OK?": {
+      "main": [
+        [
+          {
+            "node": "Respond 500 - Finish AI Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update a row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Start Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Create a row": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 - Start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a row": {
+      "main": [
+        [
+          {
+            "node": "Check Row Found (Next)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Row Found (Next)": {
+      "main": [
+        [
+          {
+            "node": "Session Found? (Next)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a row": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 - Next",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a row1": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 - Finish",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a row1": {
+      "main": [
+        [
+          {
+            "node": "Check Row Found (Finish)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Next Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Finish Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Update a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "943b0a96-e1a2-426b-85f2-71a1e428bedf",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ff76780cd59385eef46ee94af8971744b25ce9c650938bf0277eb58c76bc747b"
+  },
+  "nodeGroups": [],
+  "id": "cHti0wqCvIsCMiaC",
+  "tags": []
+}
