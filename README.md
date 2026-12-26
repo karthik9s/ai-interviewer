@@ -18,6 +18,16 @@ Practice real technical interviews with an AI interviewer. The candidate enters 
 
 The Vite dev server proxies `/api/*` to the n8n server on `http://localhost:5678`.
 
+## n8n workflow
+
+The backend workflow is exported in `n8n/AI Mock Interview Platform_final.json`.
+
+1. In n8n, choose **Add workflow → Import from File** and select that JSON file.
+2. Create your own credentials and attach them to the nodes that need them: Groq, Google Gemini, and Supabase.
+3. Create the `interview_sessions` table in Supabase. The **Setup Notes** sticky note in the workflow lists the columns.
+4. Set the Supabase URL and service key on the n8n server, never in this repository.
+5. Publish the workflow, then run the frontend with `npm run dev`.
+
 ## Run locally
 
 Requirements: Node.js 18 or newer, and a running n8n instance with the interview workflow published.
